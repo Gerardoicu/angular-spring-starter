@@ -224,6 +224,30 @@ The first command should return `401` without a bearer token. The second returns
 short-lived access token and typed user roles when local bootstrap credentials
 are valid. The refresh token is stored in an HttpOnly cookie.
 
+## Continuous integration
+
+GitHub Actions runs the `CI` workflow for pull requests targeting `main`, pushes
+to `main`, and manual dispatches. Older in-progress runs for the same workflow
+and ref are canceled automatically.
+
+The required branch-protection check names are:
+
+- `frontend`
+- `backend`
+
+The `frontend` check installs dependencies with `npm ci`, runs
+`npm test -- --watch=false`, and runs `npm run build` from `frontend/`.
+
+The `backend` check starts an isolated `postgres:18.4-alpine` service with
+CI-only database values, sets a non-production CI-only JWT value, and runs
+`./mvnw verify -Pintegration` from `backend/`. This runs Surefire unit tests,
+the Failsafe `RefreshSessionIT`, Flyway migrations from an empty PostgreSQL
+database, and Hibernate schema validation.
+
+GitHub Template repositories do not copy branch-protection settings. Configure
+the required `frontend` and `backend` checks after creating a repository from
+this template.
+
 Stop local PostgreSQL without deleting the named volume:
 
 ```sh

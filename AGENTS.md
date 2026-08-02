@@ -120,3 +120,4 @@
 91. Keep pull request notes focused on behavior, verification, risk, and gate compliance.
 92. Remove unused code and dependencies when a slice is removed.
 93. Validate with the documented checks before declaring implementation complete.
+94. Keep CI cloud-provider-neutral, least-privilege, pinned to full action SHAs, and validation-only until deployment is approved.
