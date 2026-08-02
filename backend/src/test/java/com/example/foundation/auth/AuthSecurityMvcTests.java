@@ -1,17 +1,19 @@
 package com.example.foundation.auth;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.Cookie;
 
 import org.junit.jupiter.api.Test;
@@ -19,10 +21,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import static org.mockito.Mockito.when;
 
@@ -58,6 +62,21 @@ class AuthSecurityMvcTests {
 	void protectedEndpointReturnsUnauthorizedWithoutToken() throws Exception {
 		mockMvc.perform(get("/api/v1/auth/me"))
 			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void directErrorRequestRequiresAuthentication() throws Exception {
+		mockMvc.perform(get("/error"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void errorDispatchIsPermittedWithoutReplacingOriginalStatusWithUnauthorized() throws Exception {
+		mockMvc.perform(get("/error").with(request -> {
+				request.setDispatcherType(DispatcherType.ERROR);
+				return request;
+			}))
+			.andExpect(status().isInternalServerError());
 	}
 
 	@Test
@@ -98,7 +117,21 @@ class AuthSecurityMvcTests {
 	}
 
 	@Test
-	void loginWithValidCsrfReturnsAccessTokenAndRefreshCookie() throws Exception {
+	void authenticationPostRejectsInvalidCsrf() throws Exception {
+		Cookie xsrf = xsrfCookie();
+
+		mockMvc.perform(post("/api/v1/auth/login")
+				.cookie(xsrf)
+				.header("X-XSRF-TOKEN", "invalid")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"email":"user@example.com","password":"secret"}
+					"""))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void loginWithRealXsrfCookieHeaderExchangeReturnsAccessTokenAndRefreshCookie() throws Exception {
 		AuthResponse response = new AuthResponse(
 			"access",
 			Instant.parse("2026-08-01T00:15:00Z"),
@@ -115,9 +148,11 @@ class AuthSecurityMvcTests {
 				Instant.parse("2026-08-08T00:00:00Z"),
 				Instant.parse("2026-08-01T00:00:00Z")
 			));
+		Cookie xsrf = xsrfCookie();
 
 		mockMvc.perform(post("/api/v1/auth/login")
-				.with(csrf().asHeader())
+				.cookie(xsrf)
+				.header("X-XSRF-TOKEN", decodedValue(xsrf))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{"email":"user@example.com","password":"secret"}
@@ -134,14 +169,46 @@ class AuthSecurityMvcTests {
 	}
 
 	@Test
+	void loginWithInvalidCredentialsReturnsGenericUnauthorizedWithValidCsrf() throws Exception {
+		when(authService.login(new LoginRequest("user@example.com", "wrong")))
+			.thenThrow(new BadCredentialsException("Authentication failed."));
+		Cookie xsrf = xsrfCookie();
+
+		mockMvc.perform(post("/api/v1/auth/login")
+				.cookie(xsrf)
+				.header("X-XSRF-TOKEN", decodedValue(xsrf))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"email":"user@example.com","password":"wrong"}
+					"""))
+			.andExpect(status().isUnauthorized())
+			.andExpect(content().json("""
+				{"message":"Authentication failed."}
+				"""));
+	}
+
+	@Test
 	void logoutRequiresCsrfBeforeReturningNoContent() throws Exception {
 		mockMvc.perform(post("/api/v1/auth/logout")
 				.cookie(new Cookie(authProperties.refreshCookie().name(), "refresh")))
 			.andExpect(status().isForbidden());
-
+		Cookie xsrf = xsrfCookie();
 		mockMvc.perform(post("/api/v1/auth/logout")
-				.with(csrf().asHeader())
+				.cookie(xsrf)
+				.header("X-XSRF-TOKEN", decodedValue(xsrf))
 				.cookie(new Cookie(authProperties.refreshCookie().name(), "refresh")))
 			.andExpect(status().isNoContent());
+	}
+
+	private Cookie xsrfCookie() throws Exception {
+		MvcResult result = mockMvc.perform(get("/api/v1/auth/csrf"))
+			.andExpect(status().isNoContent())
+			.andExpect(cookie().exists("XSRF-TOKEN"))
+			.andReturn();
+		return result.getResponse().getCookie("XSRF-TOKEN");
+	}
+
+	private String decodedValue(Cookie cookie) {
+		return URLDecoder.decode(cookie.getValue(), StandardCharsets.UTF_8);
 	}
 }

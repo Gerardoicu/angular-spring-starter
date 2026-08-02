@@ -8,6 +8,8 @@ import java.util.UUID;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -66,9 +68,11 @@ class SecurityConfiguration {
 			.csrf(csrf -> csrf
 				.csrfTokenRepository(csrfTokenRepository())
 				.requireCsrfProtectionMatcher(authenticationPostMatcher())
+				.spa()
 			)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(authorize -> authorize
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers("/api/v1/health").permitAll()
 				.requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
 				.requestMatchers(ADMIN_CHECK_ENDPOINT).hasRole(ApplicationRole.ADMIN.name())
