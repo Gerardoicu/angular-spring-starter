@@ -3,6 +3,9 @@ description: Propose a feature or business capability.
 title: "[Feature]: "
 labels: ["feature"]
 body:
+  - type: markdown
+    attributes:
+      value: "This Issue defines requirements and scope. Gated impacts require a separately reviewed plan, and implementation begins only after the approval protocol in AGENTS.md."
   - type: textarea
     id: business-rule
     attributes:
