@@ -121,3 +121,4 @@
 92. Remove unused code and dependencies when a slice is removed.
 93. Validate with the documented checks before declaring implementation complete.
 94. Keep CI cloud-provider-neutral, least-privilege, pinned to full action SHAs, and validation-only until deployment is approved.
+95. Represent controlled sets with enums, prefer framework typed values, and use focused owner-local constants for required string or numeric technical values; never use raw controlled values in comparisons, authorization rules, configuration logic, cryptographic configuration, or protocol handling, while allowing one-off prose, intentional invalid test inputs, and independent external-contract expectations to stay inline. Do not add generic `Constants`, `SecurityConstants`, `Utils`, `Common`, or `Helpers` classes.

@@ -68,6 +68,19 @@ class AuthSecurityMvcTests {
 	}
 
 	@Test
+	void roleRestrictedEndpointRequiresAuthentication() throws Exception {
+		mockMvc.perform(get("/api/v1/auth/admin-check"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void roleRestrictedEndpointAllowsAdminRole() throws Exception {
+		mockMvc.perform(get("/api/v1/auth/admin-check")
+				.with(jwt().authorities(new SimpleGrantedAuthority(ApplicationRole.ADMIN.authority()))))
+			.andExpect(status().isOk());
+	}
+
+	@Test
 	void csrfEndpointMaterializesReadableCookie() throws Exception {
 		mockMvc.perform(get("/api/v1/auth/csrf"))
 			.andExpect(status().isNoContent())
