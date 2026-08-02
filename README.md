@@ -42,6 +42,23 @@ Optional local environment:
 cp .env.example .env
 ```
 
+Before starting the backend, set a non-production JWT secret in the backend
+process environment. To create a local user for manual testing, also enable the
+local bootstrap values:
+
+```text
+APP_AUTH_JWT_SECRET=<at-least-32-random-local-characters>
+APP_AUTH_LOCAL_BOOTSTRAP_ENABLED=true
+APP_AUTH_LOCAL_BOOTSTRAP_EMAIL=local.user@example.com
+APP_AUTH_LOCAL_BOOTSTRAP_PASSWORD=<local-password>
+APP_AUTH_LOCAL_BOOTSTRAP_ROLES=USER,ADMIN
+```
+
+The bootstrap user is created only with the Spring `local` profile and only when
+explicitly enabled. Passwords are stored as BCrypt hashes, and refresh-token
+material is stored only as a SHA-256 hash. If you keep these values in `.env`,
+load them into your shell or IDE run configuration before starting Spring Boot.
+
 ## Run
 
 Start PostgreSQL:
@@ -57,6 +74,8 @@ Windows:
 ```powershell
 $env:JAVA_HOME = '<path-to-jdk-25>'
 $env:Path = "$env:JAVA_HOME\bin;" + $env:Path
+$env:APP_AUTH_JWT_SECRET = '<at-least-32-random-local-characters>'
+$env:SPRING_PROFILES_ACTIVE = 'local'
 Set-Location backend
 .\mvnw.cmd spring-boot:run
 Set-Location ..
@@ -67,6 +86,8 @@ macOS/Linux:
 ```sh
 export JAVA_HOME=<path-to-jdk-25>
 export PATH="$JAVA_HOME/bin:$PATH"
+export APP_AUTH_JWT_SECRET=<at-least-32-random-local-characters>
+export SPRING_PROFILES_ACTIVE=local
 cd backend
 ./mvnw spring-boot:run
 cd ..
@@ -91,6 +112,27 @@ npm start
 Frontend: `http://localhost:4200`
 
 Backend health: `http://localhost:8080/api/v1/health`
+
+In local development, Angular uses `frontend/proxy.conf.json` to send relative
+`/api/v1` requests from `http://localhost:4200` to the backend on
+`http://localhost:8080`. Production is expected to use same-origin
+frontend/backend deployment; cross-origin production deployment is outside this
+foundation.
+
+Authentication endpoints:
+
+- `GET http://localhost:8080/api/v1/auth/csrf`
+- `POST http://localhost:8080/api/v1/auth/login`
+- `POST http://localhost:8080/api/v1/auth/refresh`
+- `POST http://localhost:8080/api/v1/auth/logout`
+- `GET http://localhost:8080/api/v1/auth/me`
+- `GET http://localhost:8080/api/v1/auth/admin-check`
+
+`GET /api/v1/health` is public. Other protected backend endpoints require a
+valid bearer token, and role-restricted backend endpoints return `403` when the
+authenticated user lacks the required role. Login, refresh, and logout require
+the readable `XSRF-TOKEN` cookie value to be sent in the `X-XSRF-TOKEN` header.
+The refresh token is an HttpOnly cookie and is never returned in JSON.
 
 ## Test
 
@@ -143,6 +185,44 @@ cd backend
 ./mvnw test
 cd ..
 ```
+
+Backend PostgreSQL integration tests.
+
+Windows:
+
+```powershell
+docker compose up -d db
+Set-Location backend
+.\mvnw.cmd verify -Pintegration
+Set-Location ..
+docker compose down
+```
+
+macOS/Linux:
+
+```sh
+docker compose up -d db
+cd backend
+./mvnw verify -Pintegration
+cd ..
+docker compose down
+```
+
+Local authentication smoke check after PostgreSQL and the backend are running:
+
+```sh
+curl -i http://localhost:8080/api/v1/auth/me
+curl -c cookies.txt -i http://localhost:8080/api/v1/auth/csrf
+curl -b cookies.txt -c cookies.txt -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -H "X-XSRF-TOKEN: <value-from-XSRF-TOKEN-cookie>" \
+  -d '{"email":"local.user@example.com","password":"<local-password>"}'
+```
+
+The first command should return `401` without a bearer token. The second returns
+`204` and establishes the readable XSRF cookie. The login command returns a
+short-lived access token and typed user roles when local bootstrap credentials
+are valid. The refresh token is stored in an HttpOnly cookie.
 
 Stop local PostgreSQL without deleting the named volume:
 
