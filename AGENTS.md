@@ -9,60 +9,62 @@
 7. Do not add root convenience scripts unless the repository direction changes.
 8. Keep the frontend in `frontend/`, the backend in `backend/`, and local PostgreSQL in root `compose.yaml`.
 9. Do not containerize the frontend or backend.
+10. `ARCHITECTURE.md` is the authoritative reference for backend, frontend, API, persistence, database, testing, security-boundary, and clean-code decisions.
+11. Keep this file operational and concise; do not duplicate the architecture manual here.
 
 ## Task Lifecycle
 
-10. A GitHub Issue defines requirements and scope. It does not authorize implementation.
-11. Pasting, assigning, referencing, or asking to implement an Issue does not approve a gated implementation plan.
-12. Roadmap text and prior conversation do not approve a plan.
-13. Generic messages such as "continue", "proceed", "implement it", or "start the ticket" do not approve gated changes.
-14. Small, explicit, non-gated fixes may be implemented directly when the user asks for implementation.
-15. Do not expand gated planning into speculative architecture or unrelated research.
+12. A GitHub Issue defines requirements and scope. It does not authorize implementation.
+13. Pasting, assigning, referencing, or asking to implement an Issue does not approve a gated implementation plan.
+14. Roadmap text and prior conversation do not approve a plan.
+15. Generic messages such as "continue", "proceed", "implement it", or "start the ticket" do not approve gated changes.
+16. Small, explicit, non-gated fixes may be implemented directly when the user asks for implementation.
+17. Do not expand gated planning into speculative architecture or unrelated research.
 
 ## Mandatory Preflight
 
-16. Before any file write, dependency installation, schema command, or implementation action, identify whether the task triggers an approval gate.
-17. Approval gates include authentication or authorization.
-18. Approval gates include database schema or migration changes.
-19. Approval gates include public API additions or breaking changes.
-20. Approval gates include production dependency additions or replacements.
-21. Approval gates include cross-module abstractions.
-22. Approval gates include destructive or irreversible actions.
-23. Approval gates include material scope beyond the ticket.
-24. If any gate is triggered, the first turn must be plan-only.
-25. Plan-only means no file changes, installations, migrations, staging, commits, or implementation commands.
+18. Before any file write, dependency installation, schema command, or implementation action, identify whether the task triggers an approval gate.
+19. Approval gates include authentication or authorization.
+20. Approval gates include database schema or migration changes.
+21. Approval gates include public API additions or breaking changes.
+22. Approval gates include production dependency additions or replacements.
+23. Approval gates include cross-module abstractions.
+24. Approval gates include destructive or irreversible actions.
+25. Approval gates include material scope beyond the ticket.
+26. If any gate is triggered, the first turn must be plan-only.
+27. Plan-only means no file changes, installations, migrations, staging, commits, or implementation commands.
 
 ## Required Plan
 
-26. The plan must identify the ticket.
-27. The plan must identify triggered gates.
-28. The plan must identify proposed files.
-29. The plan must identify dependencies.
-30. The plan must identify API changes.
-31. The plan must identify schema changes.
-32. The plan must identify security decisions.
-33. The plan must identify tests.
-34. The plan must identify exclusions.
-35. The plan must identify material risks.
-36. Stop after presenting the plan.
+28. The plan must identify the ticket.
+29. The plan must identify triggered gates.
+30. The plan must identify proposed files.
+31. The plan must identify dependencies.
+32. The plan must identify API changes.
+33. The plan must identify schema changes.
+34. The plan must identify security decisions.
+35. The plan must identify tests.
+36. The plan must identify exclusions.
+37. The plan must identify material risks.
+38. Stop after presenting the plan.
 
 ## Explicit Approval
 
-37. The only implementation approval for a gated ticket is a user message matching `APPROVE PLAN: <TICKET-ID>`.
-38. Approval applies only to the latest plan for that exact ticket.
-39. An Issue, assignment, branch, previous implementation request, or successful test is not approval.
-40. If the approved plan changes materially during implementation, stop and present the plan delta.
-41. A material plan delta requires a user message matching `APPROVE PLAN UPDATE: <TICKET-ID>`.
-42. Final reports for gated implementation must state which approval phrase authorized the work.
-43. If no valid approval exists for a gated change, the final verdict must be `NOT AUTHORIZED TO IMPLEMENT`.
+39. The only implementation approval for a gated ticket is a user message matching `APPROVE PLAN: <TICKET-ID>`.
+40. Approval applies only to the latest plan for that exact ticket.
+41. An Issue, assignment, branch, previous implementation request, or successful test is not approval.
+42. If the approved plan changes materially during implementation, stop and present the plan delta.
+43. A material plan delta requires a user message matching `APPROVE PLAN UPDATE: <TICKET-ID>`.
+44. Final reports for gated implementation must state which approval phrase authorized the work.
+45. If no valid approval exists for a gated change, the final verdict must be `NOT AUTHORIZED TO IMPLEMENT`.
 
 ## Branch Protection
 
-44. Planning may occur on `main` because it is read-only.
-45. Before implementation, `main` must be clean and synchronized.
-46. Approved ticket implementation must occur on a dedicated English task branch.
-47. Never implement a ticket directly on `main`.
-48. If `main` is dirty before a new ticket, stop instead of stashing, resetting, or moving unrelated work automatically.
+46. Planning may occur on `main` because it is read-only.
+47. Before implementation, `main` must be clean and synchronized.
+48. Approved ticket implementation must occur on a dedicated English task branch.
+49. Never implement a ticket directly on `main`.
+50. If `main` is dirty before a new ticket, stop instead of stashing, resetting, or moving unrelated work automatically.
 
 ## Project Initialization Gate
 
@@ -76,61 +78,49 @@
 - Business work starts only after initialization is merged and CI passes.
 - Reusable-template maintenance remains allowed when the task explicitly targets the generic foundation rather than a product feature.
 
-## Frontend Rules
+## Implementation Rules
 
-49. Use Angular CLI and Angular Core `22.1.x`.
-50. Use Angular Material `22.1.0`.
-51. Keep the Angular app standalone with routing enabled.
-52. Use SCSS for Angular component and global styles.
-53. Keep TypeScript strict.
-54. Do not use `any`, double assertions, or type-suppression comments as workarounds.
+51. Follow `ARCHITECTURE.md` for layer ownership, API contracts, persistence, database, Angular, testing, controlled-value, Lombok, JPA metamodel, and clean-code decisions.
+52. Use Angular CLI and Angular Core `22.1.x`.
+53. Use Angular Material `22.1.0`.
+54. Keep TypeScript strict.
 55. Do not add frontend libraries beyond Angular, Angular Material, RxJS, and test/build tooling without an approved gated plan.
-56. Keep Angular guards as navigation UX only; backend security remains the authorization boundary.
-
-## Backend Rules
-
-57. Use Java 25 and Spring Boot `4.1.0`.
-58. Keep the Maven artifact `backend`, group `com.example`, and base package `com.example.foundation`.
-59. Use the Maven Wrapper from `backend/` for Maven commands.
-60. Use the JDK exposed through `JAVA_HOME` and `PATH`. Do not search for or hardcode workstation-specific JDK installation paths.
-61. Run Maven Wrapper commands from `backend/`, where `pom.xml` is located.
-62. Retain `backend/.mvn/wrapper/maven-wrapper.properties`, `backend/mvnw`, and `backend/mvnw.cmd`.
-63. Keep backend dependencies limited to approved foundation dependencies.
-64. Do not add Actuator, H2, Testcontainers, mapping libraries, code generators, or speculative infrastructure without an approved gated plan.
-65. Keep authentication and authorization in the backend security boundary.
-66. Use short-lived JWT access tokens for API authentication.
-67. Store refresh sessions server-side as revocable hashed token material.
-68. Use enums for fixed roles in Java and TypeScript.
-69. Do not add business entities outside approved ticket scope.
-70. Keep `GET /api/v1/health` public and simple.
-71. Do not add a service for health unless it gains business behavior.
-72. Keep controller tests as MVC-slice tests when PostgreSQL is not needed.
-73. Do not keep generated full-context tests that require a database.
+56. Use Java 25 and Spring Boot `4.1.0`.
+57. Keep the Maven artifact `backend`, group `com.example`, and base package `com.example.foundation`.
+58. Use the Maven Wrapper from `backend/` for Maven commands.
+59. Use the JDK exposed through `JAVA_HOME` and `PATH`; do not search for or hardcode workstation-specific JDK paths.
+60. Run Maven Wrapper commands from `backend/`, where `pom.xml` is located.
+61. Retain `backend/.mvn/wrapper/maven-wrapper.properties`, `backend/mvnw`, and `backend/mvnw.cmd`.
+62. Do not add Actuator, H2, Testcontainers, mapping libraries, code generators, speculative infrastructure, or other dependencies without an approved gated plan.
+63. Keep `GET /api/v1/health` public and simple.
+64. Do not add a service for health unless it gains business behavior.
+65. Keep controller tests as MVC-slice tests when PostgreSQL is not needed.
+66. Do not keep generated full-context tests that require a database.
 
 ## Database And Local Environment
 
-74. Keep `spring.jpa.hibernate.ddl-auto=validate`.
-75. Keep `spring.jpa.open-in-view=false`.
-76. Treat Flyway as the only schema-change authority.
-77. Put migrations under `backend/src/main/resources/db/migration/`.
-78. Use safe local-development defaults for datasource properties.
-79. Allow datasource settings to be overridden by environment variables.
-80. Keep `.env.example` safe for local development and never store production credentials.
-81. Ignore `.env`.
-82. Use PostgreSQL service name `db` in Compose.
-83. Use the `postgres:18.4-alpine` image unless intentionally upgraded.
-84. Mount PostgreSQL storage at `/var/lib/postgresql`.
-85. Do not change Compose to a PostgreSQL legacy data subdirectory mount.
-86. Expose local PostgreSQL on port `5432`.
-87. Keep Compose values environment-overridable.
+67. Keep `spring.jpa.hibernate.ddl-auto=validate`.
+68. Keep `spring.jpa.open-in-view=false`.
+69. Treat Flyway as the only schema-change authority.
+70. Put migrations under `backend/src/main/resources/db/migration/`.
+71. Use safe local-development defaults for datasource properties.
+72. Allow datasource settings to be overridden by environment variables.
+73. Keep `.env.example` safe for local development and never store production credentials.
+74. Ignore `.env`.
+75. Use PostgreSQL service name `db` in Compose.
+76. Use the `postgres:18.4-alpine` image unless intentionally upgraded.
+77. Mount PostgreSQL storage at `/var/lib/postgresql`.
+78. Do not change Compose to a PostgreSQL legacy data subdirectory mount.
+79. Expose local PostgreSQL on port `5432`.
+80. Keep Compose values environment-overridable.
 
 ## Documentation And Completion
 
-88. Keep README commands current for Windows, macOS, and Linux.
-89. Keep `ARCHITECTURE.md` limited to current boundaries and dependency direction.
-90. Keep issue templates focused on approved requirement fields and the gated-plan notice.
-91. Keep pull request notes focused on behavior, verification, risk, and gate compliance.
-92. Remove unused code and dependencies when a slice is removed.
-93. Validate with the documented checks before declaring implementation complete.
-94. Keep CI cloud-provider-neutral, least-privilege, pinned to full action SHAs, and validation-only until deployment is approved.
-95. Represent controlled sets with enums, prefer framework typed values, and use focused owner-local constants for required string or numeric technical values; never use raw controlled values in comparisons, authorization rules, configuration logic, cryptographic configuration, or protocol handling, while allowing one-off prose, intentional invalid test inputs, and independent external-contract expectations to stay inline. Do not add generic `Constants`, `SecurityConstants`, `Utils`, `Common`, or `Helpers` classes.
+81. Keep README commands current for Windows, macOS, and Linux.
+82. Keep `ARCHITECTURE.md` limited to current boundaries, dependency direction, and approved conventions.
+83. Keep issue templates focused on approved requirement fields and the gated-plan notice.
+84. Keep pull request notes focused on behavior, verification, risk, and gate compliance.
+85. Remove unused code and dependencies when a slice is removed.
+86. Validate with the documented checks before declaring implementation complete.
+87. Keep CI cloud-provider-neutral, least-privilege, pinned to full action SHAs, and validation-only until deployment is approved.
+88. Keep this file at or below 200 lines by consolidating rules rather than appending duplicates.
