@@ -64,6 +64,18 @@
 47. Never implement a ticket directly on `main`.
 48. If `main` is dirty before a new ticket, stop instead of stashing, resetting, or moving unrelated work automatically.
 
+## Project Initialization Gate
+
+- While template placeholder identity remains, business feature implementation is blocked.
+- The first product task must be `PROJECT-001: Initialize product identity`, created through the initialization Issue form.
+- The first turn is plan-only, and implementation requires exactly `APPROVE PLAN: PROJECT-001`.
+- Initialization occurs on `initialization/001-product-identity`.
+- Permitted initialization changes are product identity, Java, Maven, and Angular identifiers, local database identifiers, directly affected current documentation, and identity-specific rules already present in `AGENTS.md`.
+- Initialization must remove the one-time issue form and template-only first-use instructions from the generated product.
+- Initialization must not add business modules, entities, tables, roles, dependencies, deployment infrastructure, or speculative architecture.
+- Business work starts only after initialization is merged and CI passes.
+- Reusable-template maintenance remains allowed when the task explicitly targets the generic foundation rather than a product feature.
+
 ## Frontend Rules
 
 49. Use Angular CLI and Angular Core `22.1.x`.
