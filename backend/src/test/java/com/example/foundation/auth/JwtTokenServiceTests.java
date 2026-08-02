@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
@@ -32,21 +33,21 @@ class JwtTokenServiceTests {
 		JwtTokenService.IssuedAccessToken token = service.issue(user);
 
 		var jwt = security.jwtDecoder(properties).decode(token.value());
-		assertThat(jwt.getClaimAsString("iss")).isEqualTo("foundation-backend");
+		assertThat(jwt.getClaimAsString(JwtClaimNames.ISS)).isEqualTo("foundation-backend");
 		assertThat(jwt.getAudience()).containsExactly("foundation-api");
 		assertThat(jwt.getSubject()).isNotBlank();
 		assertThat(jwt.getIssuedAt()).isNotNull();
 		assertThat(jwt.getExpiresAt()).isNotNull();
 		assertThat(jwt.getExpiresAt().getEpochSecond()).isEqualTo(token.expiresAt().getEpochSecond());
 		assertThat(jwt.getId()).isNotBlank();
-		assertThat(jwt.getClaimAsStringList("roles")).containsExactly(ApplicationRole.USER.name());
+		assertThat(jwt.getClaimAsStringList(JwtTokenService.ROLES_CLAIM)).containsExactly("USER");
 	}
 
 	@Test
 	void decoderRejectsWrongSignatureIssuerAudienceExpirationAndUnknownRoles() {
 		AuthProperties properties = properties("test-secret-that-is-not-for-real-use");
 		SecurityConfiguration security = new SecurityConfiguration(properties);
-		String validClaimsToken = token(security.jwtEncoder(properties), claims(properties, List.of("USER"), Instant.now().plus(Duration.ofMinutes(15))));
+		String validClaimsToken = token(security.jwtEncoder(properties), claims(properties, List.of(ApplicationRole.USER.name()), Instant.now().plus(Duration.ofMinutes(15))));
 
 		assertThatThrownBy(() -> security.jwtDecoder(properties("abcdefghijklmnopqrstuvwxyz123456")).decode(validClaimsToken))
 			.isInstanceOf(BadJwtException.class);
@@ -64,7 +65,7 @@ class JwtTokenServiceTests {
 	void decoderAcceptsValidUuidSubject() {
 		AuthProperties properties = properties("test-secret-that-is-not-for-real-use");
 		SecurityConfiguration security = new SecurityConfiguration(properties);
-		String token = token(security.jwtEncoder(properties), claims(properties, List.of("USER"), Instant.now().plus(Duration.ofMinutes(15))));
+		String token = token(security.jwtEncoder(properties), claims(properties, List.of(ApplicationRole.USER.name()), Instant.now().plus(Duration.ofMinutes(15))));
 
 		assertThat(security.jwtDecoder(properties).decode(token).getSubject())
 			.isEqualTo("8e31c835-756d-4609-a6d2-bf20d1505be3");
@@ -105,7 +106,7 @@ class JwtTokenServiceTests {
 			.id("token-id")
 			.issuedAt(Instant.now())
 			.expiresAt(expiresAt)
-			.claim("roles", roles)
+			.claim(JwtTokenService.ROLES_CLAIM, roles)
 			.build();
 	}
 
@@ -116,7 +117,7 @@ class JwtTokenServiceTests {
 			.id("token-id")
 			.issuedAt(Instant.now())
 			.expiresAt(Instant.now().plus(Duration.ofMinutes(15)))
-			.claim("roles", List.of("USER"));
+			.claim(JwtTokenService.ROLES_CLAIM, List.of(ApplicationRole.USER.name()));
 		if (subject != null) {
 			builder.subject(subject);
 		}
@@ -130,8 +131,8 @@ class JwtTokenServiceTests {
 			.id("token-id")
 			.issuedAt(Instant.now())
 			.expiresAt(Instant.now().plus(Duration.ofMinutes(15)))
-			.claim("sub", 123)
-			.claim("roles", List.of("USER"))
+			.claim(JwtClaimNames.SUB, 123)
+			.claim(JwtTokenService.ROLES_CLAIM, List.of(ApplicationRole.USER.name()))
 			.build();
 	}
 
@@ -143,7 +144,7 @@ class JwtTokenServiceTests {
 			.id("token-id")
 			.issuedAt(Instant.now())
 			.expiresAt(Instant.now().plus(Duration.ofMinutes(15)))
-			.claim("roles", List.of("USER"))
+			.claim(JwtTokenService.ROLES_CLAIM, List.of(ApplicationRole.USER.name()))
 			.build();
 	}
 
@@ -155,7 +156,7 @@ class JwtTokenServiceTests {
 			.id("token-id")
 			.issuedAt(Instant.now())
 			.expiresAt(Instant.now().plus(Duration.ofMinutes(15)))
-			.claim("roles", List.of("USER"))
+			.claim(JwtTokenService.ROLES_CLAIM, List.of(ApplicationRole.USER.name()))
 			.build();
 	}
 
@@ -167,7 +168,7 @@ class JwtTokenServiceTests {
 			.id("token-id")
 			.issuedAt(Instant.now().minus(Duration.ofHours(1)))
 			.expiresAt(Instant.now().minus(Duration.ofMinutes(5)))
-			.claim("roles", List.of("USER"))
+			.claim(JwtTokenService.ROLES_CLAIM, List.of(ApplicationRole.USER.name()))
 			.build();
 	}
 }

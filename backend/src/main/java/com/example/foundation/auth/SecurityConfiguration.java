@@ -20,12 +20,14 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
@@ -44,6 +46,14 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 @EnableConfigurationProperties(AuthProperties.class)
 class SecurityConfiguration {
 
+	private static final String ADMIN_CHECK_ENDPOINT = "/api/v1/auth/admin-check";
+
+	private static final String HMAC_SHA_256_JCA_ALGORITHM = "HmacSHA256";
+
+	private static final String JWT_SECRET_ENVIRONMENT_VARIABLE = "APP_AUTH_JWT_SECRET";
+
+	private static final int MINIMUM_JWT_SECRET_BYTES = 32;
+
 	private final AuthProperties authProperties;
 
 	SecurityConfiguration(AuthProperties authProperties) {
@@ -61,7 +71,7 @@ class SecurityConfiguration {
 			.authorizeHttpRequests(authorize -> authorize
 				.requestMatchers("/api/v1/health").permitAll()
 				.requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
-				.requestMatchers("/api/v1/auth/admin-check").hasRole(ApplicationRole.ADMIN.name())
+				.requestMatchers(ADMIN_CHECK_ENDPOINT).hasRole(ApplicationRole.ADMIN.name())
 				.anyRequest().authenticated()
 			)
 			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
@@ -110,7 +120,7 @@ class SecurityConfiguration {
 
 	private Converter<Jwt, Collection<GrantedAuthority>> rolesAuthoritiesConverter() {
 		return jwt -> {
-			Object rolesClaim = jwt.getClaims().get("roles");
+			Object rolesClaim = jwt.getClaims().get(JwtTokenService.ROLES_CLAIM);
 			if (!(rolesClaim instanceof List<?> roles) || roles.isEmpty()) {
 				throw new BadJwtException("Invalid roles claim.");
 			}
@@ -156,7 +166,7 @@ class SecurityConfiguration {
 				return subject;
 			}
 			if (token.getId() == null || token.getId().isBlank()) {
-				return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Missing jti.", null));
+				return OAuth2TokenValidatorResult.failure(invalidToken("Missing jti."));
 			}
 			return OAuth2TokenValidatorResult.success();
 		};
@@ -165,24 +175,24 @@ class SecurityConfiguration {
 	private OAuth2TokenValidator<Jwt> audienceValidator(String expectedAudience) {
 		return token -> token.getAudience().contains(expectedAudience)
 			? OAuth2TokenValidatorResult.success()
-			: OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid audience.", null));
+			: OAuth2TokenValidatorResult.failure(invalidToken("Invalid audience."));
 	}
 
 	private OAuth2TokenValidator<Jwt> rolesValidator() {
 		return token -> {
-			Object rolesClaim = token.getClaims().get("roles");
+			Object rolesClaim = token.getClaims().get(JwtTokenService.ROLES_CLAIM);
 			if (!(rolesClaim instanceof List<?> roles) || roles.isEmpty()) {
-				return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid roles claim.", null));
+				return OAuth2TokenValidatorResult.failure(invalidToken("Invalid roles claim."));
 			}
 			for (Object role : roles) {
 				if (!(role instanceof String roleName)) {
-					return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid roles claim.", null));
+					return OAuth2TokenValidatorResult.failure(invalidToken("Invalid roles claim."));
 				}
 				try {
 					ApplicationRole.valueOf(roleName);
 				}
 				catch (IllegalArgumentException ex) {
-					return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid roles claim.", null));
+					return OAuth2TokenValidatorResult.failure(invalidToken("Invalid roles claim."));
 				}
 			}
 			return OAuth2TokenValidatorResult.success();
@@ -191,25 +201,31 @@ class SecurityConfiguration {
 
 	private OAuth2TokenValidator<Jwt> subjectValidator() {
 		return token -> {
-			Object subjectClaim = token.getClaims().get("sub");
+			Object subjectClaim = token.getClaims().get(JwtClaimNames.SUB);
 			if (!(subjectClaim instanceof String subject) || subject.isBlank()) {
-				return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid subject.", null));
+				return OAuth2TokenValidatorResult.failure(invalidToken("Invalid subject."));
 			}
 			try {
 				UUID.fromString(subject);
 			}
 			catch (IllegalArgumentException ex) {
-				return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid subject.", null));
+				return OAuth2TokenValidatorResult.failure(invalidToken("Invalid subject."));
 			}
 			return OAuth2TokenValidatorResult.success();
 		};
 	}
 
+	private OAuth2Error invalidToken(String description) {
+		return new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, description, null);
+	}
+
 	private SecretKey jwtSecret(AuthProperties properties) {
 		byte[] secret = properties.jwtSecret().getBytes(StandardCharsets.UTF_8);
-		if (secret.length < 32) {
-			throw new IllegalStateException("APP_AUTH_JWT_SECRET must be at least 32 UTF-8 bytes.");
+		if (secret.length < MINIMUM_JWT_SECRET_BYTES) {
+			throw new IllegalStateException(
+				JWT_SECRET_ENVIRONMENT_VARIABLE + " must be at least " + MINIMUM_JWT_SECRET_BYTES + " UTF-8 bytes."
+			);
 		}
-		return new SecretKeySpec(secret, "HmacSHA256");
+		return new SecretKeySpec(secret, HMAC_SHA_256_JCA_ALGORITHM);
 	}
 }
